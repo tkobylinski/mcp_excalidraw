@@ -22,6 +22,7 @@ import {
   saveSnapshot,
   getSnapshot,
   sendMermaid,
+  pushSceneToCloud,
   ApiResponse
 } from './canvas-client.js';
 import { sanitizeFilePath, prepareElement, prepareElementUpdate } from './normalize.js';
@@ -463,6 +464,19 @@ export async function callExcalidrawTool(
           content: [{
             type: 'text',
             text: `Canvas cleared.\n\n${JSON.stringify(data, null, 2)}`
+          }]
+        };
+      }
+      case 'push_scene_to_cloud': {
+        logger.info('Pushing scene to cloud via MCP');
+
+        const result = await pushSceneToCloud();
+
+        return {
+          content: [{
+            type: 'text',
+            text: `Pushed to cloud: ${result.description}\n\n` +
+              `Saved as "${result.sceneName}" in the "${result.collectionName}" Excalidraw+ collection.`
           }]
         };
       }

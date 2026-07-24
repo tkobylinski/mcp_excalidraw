@@ -88,6 +88,30 @@ interface ApiResponse {
 type SyncStatus = 'idle' | 'syncing' | 'success' | 'error';
 const AUTO_SYNC_DEBOUNCE_MS = 1200;
 
+type CloudPushStatus = 'idle' | 'pushing' | 'success' | 'error';
+
+interface PushSceneToCloudResponse {
+  success: boolean;
+  description: string;
+  elementCount: number;
+  sceneId: string;
+  sceneName: string;
+  collectionName: string;
+  error?: string;
+}
+
+// Brief client-side scene summary, shown as the announcement the instant
+// the button is clicked — before the network request fires. The server
+// computes its own authoritative version from its live state for the
+// final result message.
+const summarizeSceneBrief = (elements: readonly NonDeletedExcalidrawElement[]): string => {
+  if (elements.length === 0) return 'canvas is empty'
+  const typeCounts: Record<string, number> = {}
+  elements.forEach(el => { typeCounts[el.type] = (typeCounts[el.type] || 0) + 1 })
+  const breakdown = Object.entries(typeCounts).map(([t, c]) => `${c} ${t}`).join(', ')
+  return `${elements.length} element${elements.length === 1 ? '' : 's'} (${breakdown})`
+}
+
 // Helper function to clean elements for Excalidraw
 const cleanElementForExcalidraw = (element: ServerElement): Partial<ExcalidrawElement> => {
   const {
@@ -328,6 +352,10 @@ function App(): JSX.Element {
   // Sync state management
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle')
   const [lastSyncTime, setLastSyncTime] = useState<Date | null>(null)
+
+  // Cloud push state management
+  const [cloudPushStatus, setCloudPushStatus] = useState<CloudPushStatus>('idle')
+  const [cloudPushMessage, setCloudPushMessage] = useState<string>('')
   const autoSyncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const syncInFlightRef = useRef<boolean>(false)
   const suppressAutoSyncCountRef = useRef<number>(0)
@@ -920,6 +948,34 @@ function App(): JSX.Element {
     }
   }
 
+  // Push the current live scene to excalidraw.com. Announces a brief scene
+  // description the moment the button is clicked, before the request fires —
+  // a stated notice, not a confirmation gate, per the cloud-push scoping.
+  const pushToCloud = async (): Promise<void> => {
+    const api = excalidrawAPIRef.current
+    if (!api) return
+
+    const description = summarizeSceneBrief(api.getSceneElements().filter(el => !el.isDeleted))
+    setCloudPushStatus('pushing')
+    setCloudPushMessage(`Pushing to cloud: ${description}`)
+
+    try {
+      const response = await fetch('/api/scene/push-to-cloud', { method: 'POST' })
+      const result: PushSceneToCloudResponse = await response.json()
+
+      if (response.ok && result.success) {
+        setCloudPushStatus('success')
+        setCloudPushMessage(`Pushed: ${result.description} — saved as "${result.sceneName}" in "${result.collectionName}"`)
+      } else {
+        setCloudPushStatus('error')
+        setCloudPushMessage(result.error || 'Push to cloud failed')
+      }
+    } catch (error) {
+      setCloudPushStatus('error')
+      setCloudPushMessage((error as Error).message)
+    }
+  }
+
   return (
     <div className="app" data-theme={theme}>
       {/* Header */}
@@ -959,6 +1015,37 @@ function App(): JSX.Element {
           </div>
 
           <button className="btn-secondary" onClick={clearCanvas}>Clear Canvas</button>
+
+          {/* Cloud Push Controls */}
+          <div className="sync-controls">
+            <button
+              className={`btn-secondary ${cloudPushStatus === 'pushing' ? 'btn-loading' : ''}`}
+              onClick={pushToCloud}
+              disabled={cloudPushStatus === 'pushing' || !excalidrawAPI}
+            >
+              {cloudPushStatus === 'pushing' && <span className="spinner"></span>}
+              {cloudPushStatus === 'pushing' ? 'Pushing...' : 'Push to Cloud'}
+            </button>
+
+            {cloudPushMessage && (
+              <div className="sync-status">
+                <span className={
+                  cloudPushStatus === 'success' ? 'sync-success' :
+                  cloudPushStatus === 'error' ? 'sync-error' :
+                  'sync-time'
+                }>
+                  {cloudPushMessage}
+                </span>
+                {cloudPushStatus === 'success' && (
+                  <div>
+                    <a href="https://app.excalidraw.com/" target="_blank" rel="noopener noreferrer" className="cloud-push-link">
+                      Open Excalidraw+ dashboard
+                    </a>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

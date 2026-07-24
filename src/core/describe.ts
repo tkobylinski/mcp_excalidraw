@@ -1,5 +1,38 @@
 import { ServerElement } from '../types.js';
 
+// One-line scene summary for the cloud-push announcement: element count and
+// type breakdown, plus a title guess (the largest-fontSize text element, if
+// any) so the notice reads as more than just a number.
+export function describeSceneBrief(allElements: ServerElement[]): string {
+  const active = allElements.filter(el => !(el as any).isDeleted);
+  if (active.length === 0) {
+    return 'canvas is empty';
+  }
+
+  const typeCounts: Record<string, number> = {};
+  for (const el of active) {
+    typeCounts[el.type] = (typeCounts[el.type] || 0) + 1;
+  }
+  const breakdown = Object.entries(typeCounts)
+    .map(([t, c]) => `${c} ${t}`)
+    .join(', ');
+
+  let titleGuess: string | undefined;
+  let bestFontSize = -1;
+  for (const el of active) {
+    const text = el.text ?? el.label?.text;
+    if (!text) continue;
+    const fontSize = el.fontSize ?? 0;
+    if (fontSize > bestFontSize) {
+      bestFontSize = fontSize;
+      titleGuess = text;
+    }
+  }
+
+  const countPart = `${active.length} element${active.length === 1 ? '' : 's'} (${breakdown})`;
+  return titleGuess ? `"${titleGuess}" — ${countPart}` : countPart;
+}
+
 // Build an AI-readable description of the current canvas: element types,
 // positions, connections, labels, spatial layout, and bounding box.
 export function describeScene(allElements: ServerElement[]): string {

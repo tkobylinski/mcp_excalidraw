@@ -313,6 +313,14 @@ export const tools: Tool[] = [
     }
   },
   {
+    name: 'push_scene_to_cloud',
+    description: 'Push the current live canvas to the configured Excalidraw+ workspace collection, for mobile access or sharing a diagram outside this machine. Acts only on the scene currently on the canvas — takes no arguments, cannot target a file or a past export/snapshot. Requires EXCALIDRAW_PLUS_API_KEY to be set. Before calling this in a live chat session, state a brief description of what you are about to push (element count and/or what the diagram shows) as a notice, not a confirmation prompt — then call the tool immediately. Only call this when the user directly asks to push/share/upload the diagram; never invoke it unprompted.',
+    inputSchema: {
+      type: 'object',
+      properties: {}
+    }
+  },
+  {
     name: 'import_scene',
     description: 'Import elements from a .excalidraw JSON file, an Obsidian .excalidraw.md file, or raw JSON data',
     inputSchema: {

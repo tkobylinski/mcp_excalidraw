@@ -30,6 +30,8 @@ import { z } from 'zod';
 import WebSocket from 'ws';
 import { isMainModule } from './core/entry.js';
 import { writePidFile, removePidFile } from './core/pidfile.js';
+import { describeSceneBrief } from './core/describe.js';
+import { pushSceneToExcalidrawPlus } from './core/excalidraw-plus.js';
 
 // Load environment variables
 dotenv.config();
@@ -860,6 +862,39 @@ app.post('/api/elements/sync', (req: Request, res: Response) => {
       success: false,
       error: (error as Error).message,
       details: 'Internal server error during sync operation'
+    });
+  }
+});
+
+// Push the current live scene into the configured Excalidraw+ collection.
+// Scoped deliberately: reads only the server's live in-memory `elements`/
+// `files` maps (the same source every other read tool uses) — never a file
+// path, never a prior snapshot/export. Both the MCP tool and the UI button
+// call this single endpoint so there is exactly one upload code path.
+app.post('/api/scene/push-to-cloud', async (req: Request, res: Response) => {
+  try {
+    const currentElements = Array.from(elements.values());
+    const description = describeSceneBrief(currentElements);
+    logger.info(`push_scene_to_cloud: ${description}`);
+
+    const filesObj: Record<string, ExcalidrawFile> = {};
+    files.forEach((f, id) => { filesObj[id] = f; });
+
+    const result = await pushSceneToExcalidrawPlus(currentElements, filesObj);
+
+    res.json({
+      success: true,
+      description,
+      elementCount: currentElements.length,
+      sceneId: result.sceneId,
+      sceneName: result.sceneName,
+      collectionName: result.collectionName
+    });
+  } catch (error) {
+    logger.error('Error pushing scene to cloud:', error);
+    res.status(400).json({
+      success: false,
+      error: (error as Error).message
     });
   }
 });

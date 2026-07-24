@@ -12,3 +12,10 @@ export const EXCALIDRAW_NO_AUTOSTART = process.env.EXCALIDRAW_NO_AUTOSTART === '
 
 // Safe file path validation base directory (see sanitizeFilePath)
 export const ALLOWED_EXPORT_DIR = process.env.EXCALIDRAW_EXPORT_DIR || process.cwd();
+
+// Excalidraw+ workspace API (used by push_scene_to_cloud). Public beta API —
+// see https://plus.excalidraw.com/docs/api. Not set = push_scene_to_cloud
+// fails closed with a clear "not configured" error, no silent fallback.
+export const EXCALIDRAW_PLUS_API_KEY = process.env.EXCALIDRAW_PLUS_API_KEY || '';
+export const EXCALIDRAW_PLUS_API_BASE = process.env.EXCALIDRAW_PLUS_API_BASE || 'https://api.excalidraw.com/api/v1';
+export const EXCALIDRAW_PLUS_COLLECTION_NAME = process.env.EXCALIDRAW_PLUS_COLLECTION_NAME || 'personal/dev';

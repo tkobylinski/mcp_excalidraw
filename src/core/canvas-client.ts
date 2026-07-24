@@ -223,6 +223,22 @@ export async function sendMermaid(mermaidDiagram: string, config?: Record<string
   });
 }
 
+export interface PushSceneToCloudResponse {
+  success: boolean;
+  description: string;
+  elementCount: number;
+  sceneId: string;
+  sceneName: string;
+  collectionName: string;
+}
+
+// Scoped cloud push: the server derives everything from its own live
+// in-memory scene state, so this call takes no arguments — there is no
+// way to point it at a file or a past export.
+export async function pushSceneToCloud(): Promise<PushSceneToCloudResponse> {
+  return requestJson('/api/scene/push-to-cloud', { method: 'POST' });
+}
+
 // ---- Strict CRUD variants (throw on failure) ----
 // syncToCanvas deliberately swallows errors so MCP tools degrade gracefully;
 // the CLI wants hard failures with real error messages instead.
